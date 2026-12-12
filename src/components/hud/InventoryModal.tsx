@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Lock, Sparkles, Shield, Swords } from 'lucide-react';
 import {
   BAG_ITEM_DEFS,
@@ -107,6 +107,9 @@ export const InventoryModal: React.FC<InventoryModalProps> = React.memo(
     const [focusedSlot, setFocusedSlot] = useState<GearPieceSlot | null>('armor');
     const [detailModalItemId, setDetailModalItemId] = useState<BagItemId | null>(null);
     const [actionHint, setActionHint] = useState<string | null>(null);
+    const scrollRef = useRef<HTMLDivElement | null>(null);
+    const touchStartYRef = useRef(0);
+    const scrollTopStartRef = useRef(0);
 
     useEffect(() => {
       const handleKey = (e: KeyboardEvent) => {
@@ -668,13 +671,31 @@ export const InventoryModal: React.FC<InventoryModalProps> = React.memo(
 
           {/* Right Panel: 200-Slot Scrollable (7 columns) Inventory Viewport */}
           <div
-            className="bag-scroll pointer-events-auto absolute left-[53.45%] top-[35.5%] h-[45.6%] w-[36.3%] touch-pan-y overflow-y-auto overscroll-contain rounded border border-amber-500/40 bg-[#100d0b]/86 p-[0.65%] shadow-[inset_0_2px_10px_rgba(0,0,0,0.88)]"
+            ref={scrollRef}
+            className="bag-scroll pointer-events-auto absolute left-[53.45%] top-[35.5%] h-[45.6%] w-[36.3%] overflow-y-scroll overscroll-contain rounded border border-amber-500/40 bg-[#100d0b]/86 p-[0.65%] shadow-[inset_0_2px_10px_rgba(0,0,0,0.88)]"
+            style={{ touchAction: 'pan-y', WebkitOverflowScrolling: 'touch' }}
             onWheel={(e) => e.stopPropagation()}
-            onTouchMove={(e) => e.stopPropagation()}
+            onTouchStart={(e) => {
+              e.stopPropagation();
+              if (scrollRef.current) {
+                touchStartYRef.current = e.touches[0].clientY;
+                scrollTopStartRef.current = scrollRef.current.scrollTop;
+              }
+            }}
+            onTouchMove={(e) => {
+              e.stopPropagation();
+              if (scrollRef.current) {
+                const dy = touchStartYRef.current - e.touches[0].clientY;
+                scrollRef.current.scrollTop = scrollTopStartRef.current + dy;
+              }
+            }}
+            onTouchEnd={(e) => {
+              e.stopPropagation();
+            }}
             onPointerDown={(e) => e.stopPropagation()}
             aria-label={`ตารางช่องเก็บของ ${MAX_BAG_SLOTS} ช่อง แบบเลื่อนได้`}
           >
-            <div className="grid grid-cols-7 gap-[clamp(3px,0.42vw,5px)]">
+            <div className="grid grid-cols-7 gap-[clamp(3px,0.42vw,5px)] pb-10">
               {Array.from({ length: MAX_BAG_SLOTS }, (_, idx) => {
                 const entry = entryBySlot.get(idx);
                 const isSelected = entry ? !focusedSlot && selectedItemId === entry.itemId : false;

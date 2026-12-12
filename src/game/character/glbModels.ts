@@ -1478,7 +1478,7 @@ function extractSingleBodySubMesh(
   return parts.body ?? Object.values(parts)[0] ?? null;
 }
 
-function extractEquippedSwordParts(sceneRoot: THREE.Object3D): CachedSubMesh[] {
+function extractEquippedSwordParts(sceneRoot: THREE.Object3D, tier?: string): CachedSubMesh[] {
   sceneRoot.updateMatrixWorld(true);
   const rawMeshes: Array<{ geometry: THREE.BufferGeometry; material: THREE.MeshStandardMaterial }> = [];
   const totalBox = new THREE.Box3();
@@ -1654,6 +1654,11 @@ function extractEquippedSwordParts(sceneRoot: THREE.Object3D): CachedSubMesh[] {
   const normMat = new THREE.Matrix4()
     .makeTranslation(offsetX, offsetY, offsetZ)
     .multiply(new THREE.Matrix4().makeScale(scale, scale, scale));
+
+  if (tier === 'lv50') {
+    const fixMat = new THREE.Matrix4().makeTranslation(0, 0.05, 0);
+    normMat.premultiply(fixMat);
+  }
 
   for (const part of rawMeshes) {
     part.geometry.applyMatrix4(normMat);
@@ -1858,7 +1863,7 @@ export async function preloadCharacterGlbModels(
         lv20: extractEquippedSwordParts(sword20Scene),
         lv30: extractEquippedSwordParts(sword30Scene),
         lv40: extractEquippedSwordParts(sword40Scene),
-        lv50: extractEquippedSwordParts(sword50Scene),
+        lv50: extractEquippedSwordParts(sword50Scene, 'lv50'),
       },
     };
 

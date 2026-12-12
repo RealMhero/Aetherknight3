@@ -568,7 +568,7 @@ export function buildBagGridEntries(
     list.push({ itemId: 'mining_gloves', count: totalGloves, equipped: inv.miningGloveDurability > 0 });
   }
 
-  // Full armor set bundles owned (shows starting setlv1-v1.glb + shop/dropped sets)
+  // Full armor set bundles owned (1:1 per bundle)
   for (const tier of [...ARMOR_SET_ORDER].reverse()) {
     const bundleCount = inv.setCounts?.[tier] ?? 0;
     if (bundleCount > 0) {
@@ -578,15 +578,17 @@ export function buildBagGridEntries(
         equippedGear.armor === tier &&
         equippedGear.arms === tier &&
         equippedGear.boots === tier;
-      list.push({
-        itemId: makeFullSetBagItemId(tier),
-        count: bundleCount,
-        equipped: allBodyEquipped,
-      });
+      for (let i = 0; i < bundleCount; i++) {
+        list.push({
+          itemId: makeFullSetBagItemId(tier),
+          count: 1,
+          equipped: allBodyEquipped && i === 0,
+        });
+      }
     }
   }
 
-  // Individual gear pieces owned (highest tier first so newly dropped/bought gear appears prominently)
+  // Individual gear pieces owned (1:1 per piece)
   const tiersHighToLow: ArmorSetTier[] = [...ARMOR_SET_ORDER].reverse();
   for (const tier of tiersHighToLow) {
     const counts = inv.pieceCounts?.[tier];
@@ -595,11 +597,13 @@ export function buildBagGridEntries(
       const cnt = counts[piece] ?? 0;
       if (cnt > 0) {
         const isEquipped = equippedGear ? equippedGear[piece] === tier : false;
-        list.push({
-          itemId: makeGearPieceItemId(tier, piece),
-          count: cnt,
-          equipped: isEquipped,
-        });
+        for (let i = 0; i < cnt; i++) {
+          list.push({
+            itemId: makeGearPieceItemId(tier, piece),
+            count: 1,
+            equipped: isEquipped && i === 0,
+          });
+        }
       }
     }
   }
